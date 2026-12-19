@@ -18,6 +18,7 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use sclable\xmlLint\validator\ValidationFactory;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\NullOutput;
 use sclable\xmlLint\validator\ValidationInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -39,6 +40,7 @@ final class LintCommand extends Command
     public const OPTION_EXCLUDE = 'exclude';
     public const OPTION_PATTERN = 'pattern';
     public const OPTION_NO_XSD = 'skip-xsd';
+    public const OPTION_REPORT = 'report';
 
     private OutputInterface $output;
 
@@ -85,13 +87,26 @@ final class LintCommand extends Command
                 InputOption::VALUE_NONE,
                 'Skip downloading and checking against XSD-files.'
             )
+            ->addOption(
+                self::OPTION_REPORT,
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Write a CI report instead of progress and summary (checkstyle, junit or github).'
+            )
         ;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $start = microtime(true);
-        $this->output = $output;
+        $option = $input->getOption(self::OPTION_REPORT);
+        $format = ReportFormat::tryFrom(self::string($option));
+        if (null !== $option && null === $format) {
+            throw new InvalidOptionException('The "--report" option expects checkstyle, junit or github.');
+        }
+
+        $this->reports = [];
+        $this->output = null === $format ? $output : new NullOutput();
         $this->input = $input;
         $recursive = $this->isRecursive();
 
@@ -103,11 +118,21 @@ final class LintCommand extends Command
 
         $file = self::string($input->getArgument(self::ARGUMENT_FILE));
 
-        $output->writeln('progress: ');
+        $this->output->writeln('progress: ');
         if (is_dir($file)) {
             $status = $this->lintDir($file, $recursive);
         } else {
             $status = $this->lintFile(new \SplFileInfo($file));
+        }
+
+        if (null !== $format) {
+            $output->write(
+                $format->render($this->reports),
+                false,
+                OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET
+            );
+
+            return $status ? 0 : 1;
         }
 
         $output->writeln('');
