@@ -101,6 +101,13 @@ class LintCommandTest extends TestCase
         $this->assertStringContainsString('3 files /', $tester->getDisplay());
     }
 
+    public function testRejectsUnknownReportFormat(): void
+    {
+        $this->expectException(InvalidOptionException::class);
+
+        $this->execute(['file' => self::TREE, '--report' => 'other']);
+    }
+
     public function testRejectsInvalidRecursiveValue(): void
     {
         $this->expectException(InvalidOptionException::class);
