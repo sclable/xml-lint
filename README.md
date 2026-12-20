@@ -20,6 +20,14 @@ Usage
 
     composer require --dev sclable/xml-lint
 
+### Download the PHAR
+
+Every release has a self-contained `xml-lint.phar` attached. It needs PHP 8.2 or later with
+the `dom` and `libxml` extensions, but no Composer:
+
+    curl -LO https://github.com/sclable/xml-lint/releases/latest/download/xml-lint.phar
+    php xml-lint.phar path/to/file.xml
+
 ### Command Line Usage
 
 To lint a single xml file:
@@ -154,7 +162,17 @@ Development
 composer install
 composer install --working-dir=tools/php-cs-fixer
 composer install --working-dir=tools/phpstan
+composer install --working-dir=tools/box
 ```
+
+### Build the PHAR
+
+```shell
+composer phar
+```
+
+This writes `build/xml-lint.phar` with the dependencies from `vendor/`. Run
+`composer install --no-dev` first, on the oldest PHP version the PHAR should run on.
 
 ### Code style
 

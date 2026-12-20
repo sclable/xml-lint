@@ -1,0 +1,6 @@
+{
+    "$schema": "https://raw.githubusercontent.com/box-project/box/main/res/schema.json",
+    "main": "bin/xml-lint",
+    "output": "build/xml-lint.phar",
+    "files": ["LICENSE"]
+}

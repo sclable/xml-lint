@@ -1,0 +1,102 @@
+name: PHAR
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build PHAR
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # the oldest supported PHP, so the bundled dependencies run on every supported version
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          ini-values: phar.readonly=0
+          coverage: none
+
+      - uses: ramsey/composer-install@v4
+        with:
+          composer-options: --no-dev
+        env:
+          # the version that xml-lint --version shows, composer guesses it from git otherwise
+          COMPOSER_ROOT_VERSION: ${{ github.event.release.tag_name }}
+
+      - uses: ramsey/composer-install@v4
+        with:
+          working-directory: tools/box
+
+      - run: php tools/box/vendor/bin/box compile
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phar
+          path: build/xml-lint.phar
+          if-no-files-found: error
+
+  smoke-test:
+    name: Smoke test PHAR (PHP ${{ matrix.php }})
+    needs: build
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.6']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tests/functional/_testdata
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: phar
+
+      - name: Run the PHAR
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          php xml-lint.phar --version | tee version.txt
+          if [ -n "$TAG" ]; then grep -qF " $TAG" version.txt; fi
+          data=tests/functional/_testdata
+          php xml-lint.phar "$data/fourtytwo.xml"
+          php xml-lint.phar "$data/with_xsd.xml"
+          if php xml-lint.phar "$data/broken.xml"; then
+            echo "expected the PHAR to fail for broken.xml" && exit 1
+          fi
+
+  release:
+    name: Attach PHAR to the release
+    if: github.event_name == 'release'
+    needs: smoke-test
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: phar
+
+      - run: gh release upload "$TAG" xml-lint.phar --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
