@@ -25,7 +25,7 @@ enum ReportFormat: string
     case Github = 'github';
 
     /**
-     * @param list<FileReport> $reports
+     * @param array<FileReport> $reports
      */
     public function render(array $reports): string
     {
@@ -47,7 +47,7 @@ enum ReportFormat: string
     }
 
     /**
-     * @param list<FileReport> $reports
+     * @param array<FileReport> $reports
      */
     private static function checkstyle(array $reports): string
     {
@@ -70,7 +70,7 @@ enum ReportFormat: string
     }
 
     /**
-     * @param list<FileReport> $reports
+     * @param array<FileReport> $reports
      */
     private static function junit(array $reports): string
     {
@@ -100,7 +100,7 @@ enum ReportFormat: string
     }
 
     /**
-     * @param list<FileReport> $reports
+     * @param array<FileReport> $reports
      */
     private static function github(array $reports): string
     {

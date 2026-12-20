@@ -30,7 +30,7 @@ use Symfony\Component\Console\Exception\InvalidOptionException;
  * @internal
  *
  * @const string COMMAND_NAME the name of the command
- * @const string ARGUMENT_FILE the name of the file argument
+ * @const string ARGUMENT_FILE the name of the argument with the files and directories
  * @const string OPTION_RECURSIVE the name of the recursive option
  */
 final class LintCommand extends Command
@@ -50,7 +50,7 @@ final class LintCommand extends Command
 
     private ValidationInterface $validator;
 
-    /** @var list<FileReport> */
+    /** @var array<string, FileReport> by real path */
     private array $reports = [];
 
     protected function configure(): void
@@ -60,9 +60,8 @@ final class LintCommand extends Command
             ->setDescription('lint an xml file')
             ->addArgument(
                 self::ARGUMENT_FILE,
-                InputArgument::REQUIRED,
-                'the path/to/file.xml to lint a single file or a path/to/directory to lint all xml ' .
-                'files in a directory.'
+                InputArgument::REQUIRED | InputArgument::IS_ARRAY,
+                'the files and directories to lint, directories are searched for xml files.'
             )
             ->addOption(
                 self::OPTION_RECURSIVE,
@@ -124,13 +123,13 @@ final class LintCommand extends Command
             $this->validator = ValidationFactory::createDefaultCollection($this->catalog());
         }
 
-        $file = self::string($input->getArgument(self::ARGUMENT_FILE));
+        /** @var list<string> $paths */
+        $paths = $input->getArgument(self::ARGUMENT_FILE);
 
         $this->output->writeln('progress: ');
-        if (is_dir($file)) {
-            $status = $this->lintDir($file, $recursive);
-        } else {
-            $status = $this->lintFile(new \SplFileInfo($file));
+        $status = true;
+        foreach ($paths as $path) {
+            $status = (is_dir($path) ? $this->lintDir($path, $recursive) : $this->lintFile(new \SplFileInfo($path))) && $status;
         }
 
         if (null !== $format) {
@@ -274,12 +273,18 @@ final class LintCommand extends Command
      */
     private function lintFile(\SplFileInfo $file): bool
     {
+        // a file given twice, also through a directory, is linted and counted once
+        $key = $file->getRealPath() ?: $file->getPathname();
+        if (isset($this->reports[$key])) {
+            return true;
+        }
+
         if ($this->output->getVerbosity() >= OutputInterface::VERBOSITY_VERBOSE) {
             $this->output->write('lint file ' . $file . ' ... ');
         }
 
         $report = FileReport::create($file);
-        $this->reports[] = $report;
+        $this->reports[$key] = $report;
         $status = $this->validator->validateFile($report);
 
         if ($this->output->getVerbosity() >= OutputInterface::VERBOSITY_VERBOSE) {
