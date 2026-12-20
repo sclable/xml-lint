@@ -61,6 +61,7 @@
         "test:functional": "behat --no-interaction",
         "cs": "@php tools/php-cs-fixer/vendor/bin/php-cs-fixer fix --dry-run --diff",
         "cs:fix": "@php tools/php-cs-fixer/vendor/bin/php-cs-fixer fix",
-        "phpstan": "@php tools/phpstan/vendor/bin/phpstan analyse"
+        "phpstan": "@php tools/phpstan/vendor/bin/phpstan analyse",
+        "phar": "@php -d phar.readonly=0 tools/box/vendor/bin/box compile"
     }
 }

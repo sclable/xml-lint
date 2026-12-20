@@ -16,6 +16,7 @@ namespace sclable\xmlLint\console\application;
 use Composer\InstalledVersions;
 use Symfony\Component\Console\Command\Command;
 use sclable\xmlLint\console\command\LintCommand;
+use sclable\xmlLint\console\command\ReportFormat;
 use Symfony\Component\Console\Command\HelpCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -58,16 +59,21 @@ final class Application extends \Symfony\Component\Console\Application
 
     protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
     {
-        if ('version' != $command->getName() && !self::isMachineReadableHelp($command, $input)) {
+        if ('version' != $command->getName() && !self::isMachineReadable($command, $input)) {
             $output->writeln($this->getLongVersion());
         }
 
         return parent::doRunCommand($command, $input, $output);
     }
 
-    private static function isMachineReadableHelp(Command $command, InputInterface $input): bool
+    private static function isMachineReadable(Command $command, InputInterface $input): bool
     {
-        return $command instanceof HelpCommand
-            && 'txt' !== $input->getParameterOption('--format', 'txt', true);
+        $format = $input->getParameterOption('--format', 'txt', true);
+
+        if ($command instanceof LintCommand) {
+            return is_string($format) && (ReportFormat::tryFrom($format)?->isMachineReadable() ?? false);
+        }
+
+        return $command instanceof HelpCommand && 'txt' !== $format;
     }
 }

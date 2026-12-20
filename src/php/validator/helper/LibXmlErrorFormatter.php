@@ -13,42 +13,28 @@ declare(strict_types=1);
 
 namespace sclable\xmlLint\validator\helper;
 
+use sclable\xmlLint\data\ValidationProblem;
+
 /**
  * @internal
  */
 final class LibXmlErrorFormatter
 {
-    private string $format = 'Line %s: [%s] %s';
-
     /**
-     * @param array<\LibXMLError> $xmlErrors
+     * @param array<\LibXMLError> $errors
      *
-     * @return array<string>
+     * @return list<ValidationProblem>
      */
-    public function formatErrors(array $xmlErrors): array
+    public function formatProblems(array $errors): array
     {
-        $messages = [];
-        foreach ($xmlErrors as $xmlError) {
-            $messages[] = $this->format($xmlError);
+        $problems = [];
+        foreach ($errors as $error) {
+            $message = trim($error->message);
+            // libxml can report the same error more than once
+            $key = implode(':', [$error->line, $error->column, $error->code, $message]);
+            $problems[$key] ??= new ValidationProblem($message, $error->line, $error->column, $error->code);
         }
 
-        return array_unique($messages);
-    }
-
-    private function format(\LibXMLError $xmlError): string
-    {
-        return sprintf(
-            $this->format,
-            $xmlError->line,
-            $xmlError->code,
-            trim($xmlError->message)
-        );
-    }
-
-    public function setFormat(string $format): self
-    {
-        $this->format = $format;
-
-        return $this;
+        return array_values($problems);
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:include schemaLocation="inc/no-namespace-types.xsd"/>
+    <xs:element name="document">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:any namespace="##other" processContents="strict" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="answer" type="answer" use="required"/>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

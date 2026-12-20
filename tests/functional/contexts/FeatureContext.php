@@ -59,7 +59,7 @@ class FeatureContext implements Context
     public function iRunLint(): void
     {
         $this->exitCode = $this->commandTester->execute([
-            'file' => $this->file,
+            'file' => [$this->file],
         ]);
     }
 

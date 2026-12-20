@@ -26,12 +26,33 @@ final class ValidationProblem
         return new self($message);
     }
 
-    public function __construct(private readonly string $message)
-    {
+    /**
+     * @param int $line   0 when unknown
+     * @param int $column 0 when unknown
+     * @param int $code   the libxml error code, 0 for problems that don't come from libxml
+     */
+    public function __construct(
+        private readonly string $message,
+        public readonly int $line = 0,
+        public readonly int $column = 0,
+        public readonly int $code = 0,
+    ) {
     }
 
     public function getMessage(): string
     {
         return $this->message;
+    }
+
+    /**
+     * the message with its line and libxml code, for formats without separate fields.
+     */
+    public function describe(): string
+    {
+        if (0 === $this->code) {
+            return $this->message;
+        }
+
+        return sprintf('Line %d: [%d] %s', $this->line, $this->code, $this->message);
     }
 }

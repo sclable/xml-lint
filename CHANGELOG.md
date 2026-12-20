@@ -5,6 +5,37 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-20
+
+### Added
+
+- Validate against the schemas in `xsi:schemaLocation`, with any number of namespace and
+  schema pairs, also together with `xsi:noNamespaceSchemaLocation`
+  ([#56](https://github.com/sclable/xml-lint/issues/56)). Started in
+  [#33](https://github.com/sclable/xml-lint/pull/33) by @judzi. Files that use only
+  `xsi:schemaLocation` were only checked for well-formedness before, so they can fail now.
+  Use `-s` to skip the validation.
+- `--catalog=FILE` maps schema locations like `urn:magento:...` to files with an OASIS XML
+  catalog, also for the includes inside the schemas
+  ([#27](https://github.com/sclable/xml-lint/issues/27)).
+- Lint several files and directories in one run, like `xml-lint config/ phpunit.xml.dist`.
+  A file that is found twice is linted once.
+- `--format=txt|json|checkstyle|junit|github` for CI systems and other tools
+  ([#57](https://github.com/sclable/xml-lint/issues/57)). Inside GitHub Actions the default
+  is `github`, which adds an annotation for each problem to the usual output. Checkstyle,
+  JUnit and GitHub annotations contributed by @Boulea7 in
+  [#60](https://github.com/sclable/xml-lint/pull/60).
+- A self-contained `xml-lint.phar` is attached to every GitHub release ([#59](https://github.com/sclable/xml-lint/issues/59)).
+
+### Fixed
+
+- Relative `xs:include` and `xs:import` in a schema file failed to load.
+- Schema attributes were only found with the `xsi` prefix.
+- Relative schema paths are resolved against the xml file first, and against the working
+  directory only if the file isn't there.
+- Remote schemas included by other remote schemas are downloaded only once per run.
+- A broken schema printed a PHP warning.
+
 ## [1.0.1] - 2026-11-26
 
 ### Added
@@ -114,6 +145,7 @@ See [UPGRADE-1.0.md](UPGRADE-1.0.md) for how to upgrade.
 - recursive option (default is 'yes')
 - exclude option
 
+[1.1.0]: https://github.com/sclable/xml-lint/compare/1.0.1...1.1.0
 [1.0.1]: https://github.com/sclable/xml-lint/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/sclable/xml-lint/compare/0.9.0...1.0.0
 [0.9.0]: https://github.com/sclable/xml-lint/compare/0.8.0...0.9.0

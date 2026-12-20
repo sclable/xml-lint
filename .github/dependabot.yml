@@ -9,7 +9,7 @@ updates:
     labels: [dependencies, php]
 
   - package-ecosystem: composer
-    directories: [/tools/php-cs-fixer, /tools/phpstan]
+    directories: [/tools/box, /tools/php-cs-fixer, /tools/phpstan]
     schedule:
       interval: weekly
     commit-message:
