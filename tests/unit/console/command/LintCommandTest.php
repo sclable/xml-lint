@@ -43,7 +43,7 @@ class LintCommandTest extends TestCase
 
     public function testPrintsRelativePathOfBrokenFile(): void
     {
-        $tester = $this->execute(['file' => 'broken.xml']);
+        $tester = $this->execute(['file' => ['broken.xml']]);
 
         $this->assertSame(1, $tester->getStatusCode());
         $this->assertStringContainsString(PHP_EOL . 'file: broken.xml' . PHP_EOL, $tester->getDisplay());
@@ -52,7 +52,7 @@ class LintCommandTest extends TestCase
     public function testQuietPrintsOnlyTheErrors(): void
     {
         $tester = new CommandTester((new Application())->find(LintCommand::COMMAND_NAME));
-        $tester->execute(['file' => 'broken.xml'], ['verbosity' => OutputInterface::VERBOSITY_QUIET]);
+        $tester->execute(['file' => ['broken.xml']], ['verbosity' => OutputInterface::VERBOSITY_QUIET]);
 
         $this->assertSame(1, $tester->getStatusCode());
         $this->assertStringContainsString('file: broken.xml' . PHP_EOL . '  > Line ', $tester->getDisplay());
@@ -80,7 +80,7 @@ class LintCommandTest extends TestCase
     #[DataProvider('recursiveOptions')]
     public function testRecursiveOption(array $options, int $expectedFiles): void
     {
-        $tester = $this->execute(['file' => self::TREE] + $options);
+        $tester = $this->execute(['file' => [self::TREE]] + $options);
 
         $this->assertSame(0, $tester->getStatusCode());
         $this->assertStringContainsString($expectedFiles . ' files /', $tester->getDisplay());
@@ -88,7 +88,7 @@ class LintCommandTest extends TestCase
 
     public function testExcludeTrimsPathsAndIgnoresEmptyOnes(): void
     {
-        $tester = $this->execute(['file' => self::TREE, '--exclude' => 'sub, other,']);
+        $tester = $this->execute(['file' => [self::TREE], '--exclude' => 'sub, other,']);
 
         $this->assertSame(0, $tester->getStatusCode());
         $this->assertStringContainsString('1 files /', $tester->getDisplay());
@@ -96,20 +96,47 @@ class LintCommandTest extends TestCase
 
     public function testEmptyPatternFallsBackToXmlFiles(): void
     {
-        $tester = $this->execute(['file' => self::TREE, '--pattern' => ' , ']);
+        $tester = $this->execute(['file' => [self::TREE], '--pattern' => ' , ']);
 
         $this->assertSame(0, $tester->getStatusCode());
         $this->assertStringContainsString('3 files /', $tester->getDisplay());
+    }
+
+    public function testLintsSeveralFilesAndDirectories(): void
+    {
+        $tester = $this->execute(['file' => ['fourtytwo.xml', self::TREE . '/sub', self::TREE . '/top.xml']]);
+
+        $this->assertSame(0, $tester->getStatusCode());
+        $this->assertStringContainsString('3 files /', $tester->getDisplay());
+    }
+
+    public function testFailsIfOneOfSeveralPathsHasProblems(): void
+    {
+        $tester = $this->execute(['file' => ['broken.xml', 'fourtytwo.xml', 'missing.xml']]);
+
+        $this->assertSame(1, $tester->getStatusCode());
+        $this->assertStringContainsString('file: broken.xml' . PHP_EOL, $tester->getDisplay());
+        $this->assertStringContainsString('file: missing.xml' . PHP_EOL, $tester->getDisplay());
+        $this->assertStringContainsString('3 files /', $tester->getDisplay());
+    }
+
+    public function testFileGivenTwiceIsLintedOnce(): void
+    {
+        $tester = $this->execute(['file' => ['broken.xml', './broken.xml', self::TREE, self::TREE . '/sub/../top.xml']]);
+
+        $this->assertSame(1, $tester->getStatusCode());
+        $this->assertSame(1, substr_count($tester->getDisplay(), 'file: '));
+        $this->assertStringContainsString('4 files /', $tester->getDisplay());
     }
 
     public function testCatalogMapsSchemaLocations(): void
     {
         $file = self::CATALOG_DIR . '/note_invalid.xml';
 
-        $this->assertStringContainsString('map it to a file with --catalog', $this->execute(['file' => $file])->getDisplay());
+        $this->assertStringContainsString('map it to a file with --catalog', $this->execute(['file' => [$file]])->getDisplay());
 
         $tester = $this->execute([
-            'file' => $file,
+            'file' => [$file],
             '--catalog' => [self::CATALOG_DIR . '/catalog.xml', self::CATALOG_DIR . '/other/catalog.xml'],
         ]);
         $this->assertSame(1, $tester->getStatusCode());
@@ -121,21 +148,21 @@ class LintCommandTest extends TestCase
         $this->expectException(InvalidOptionException::class);
         $this->expectExceptionMessage('catalog file not found or not readable: "missing.xml"');
 
-        $this->execute(['file' => 'fourtytwo.xml', '--catalog' => ['missing.xml']]);
+        $this->execute(['file' => ['fourtytwo.xml'], '--catalog' => ['missing.xml']]);
     }
 
     public function testRejectsUnknownReportFormat(): void
     {
         $this->expectException(InvalidOptionException::class);
 
-        $this->execute(['file' => self::TREE, '--report' => 'other']);
+        $this->execute(['file' => [self::TREE], '--report' => 'other']);
     }
 
     public function testRejectsInvalidRecursiveValue(): void
     {
         $this->expectException(InvalidOptionException::class);
 
-        $this->execute(['file' => self::TREE, '--recursive' => 'foo']);
+        $this->execute(['file' => [self::TREE], '--recursive' => 'foo']);
     }
 
     /**

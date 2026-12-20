@@ -30,6 +30,10 @@ To lint a directory and all its subdirectories:
 
     vendor/bin/xml-lint path/to/dir
 
+Several files and directories can be given at once; a file found twice is linted once:
+
+    vendor/bin/xml-lint config/ src/Resources/config/ phpunit.xml.dist
+
 The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do the same.
 `xmllint` is also the name of the libxml2 command line tool (`/usr/bin/xmllint`), so if
 `vendor/bin` is on your `PATH`, use `xml-lint` to avoid mixing them up.
@@ -50,7 +54,7 @@ The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do
 * `-q` only show errors
 * `--silent` show nothing, only set the exit code
 
-`-r`, `-e` and `-p` only apply when the argument is a directory.
+`-r`, `-e` and `-p` only apply to directories.
 
 #### XSD validation
 

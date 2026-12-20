@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--catalog=FILE` maps schema locations like `urn:magento:...` to files with an OASIS XML
   catalog, also for the includes inside the schemas
   ([#27](https://github.com/sclable/xml-lint/issues/27)).
+- Lint several files and directories in one run, like `xml-lint config/ phpunit.xml.dist`.
+  A file that is found twice is linted once.
 
 ### Fixed
 

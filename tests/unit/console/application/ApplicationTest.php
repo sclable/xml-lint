@@ -73,7 +73,7 @@ class ApplicationTest extends TestCase
         $application = new Application();
         $application->setAutoExit(false);
         $tester = new ApplicationTester($application);
-        $this->assertSame($status, $tester->run(['--report' => $format, 'file' => $file]));
+        $this->assertSame($status, $tester->run(['--report' => $format, 'file' => [$file]]));
 
         return $tester->getDisplay();
     }
