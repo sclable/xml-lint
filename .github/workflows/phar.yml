@@ -3,9 +3,8 @@ name: PHAR
 on:
   push:
     branches: [main, 'release/**']
+    tags: ['[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -34,7 +33,7 @@ jobs:
           composer-options: --no-dev
         env:
           # the version that xml-lint --version shows, composer guesses it from git otherwise
-          COMPOSER_ROOT_VERSION: ${{ github.event.release.tag_name }}
+          COMPOSER_ROOT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
       - uses: ramsey/composer-install@v4
         with:
@@ -72,7 +71,7 @@ jobs:
 
       - name: Run the PHAR
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           php xml-lint.phar --version | tee version.txt
           if [ -n "$TAG" ]; then grep -qF " $TAG" version.txt; fi
@@ -82,20 +81,35 @@ jobs:
             echo "expected the PHAR to fail for broken.xml" && exit 1
           fi
 
+  # releases are immutable, so the PHAR is attached to a draft that is published by hand
   release:
-    name: Attach PHAR to the release
-    if: github.event_name == 'release'
+    name: Draft the release with the PHAR
+    if: github.ref_type == 'tag'
     needs: smoke-test
     runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v8
         with:
           name: phar
 
-      - run: gh release upload "$TAG" xml-lint.phar --clobber
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v tag="$TAG" '
+            index($0, "## [" tag "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $TAG" && exit 1
+          fi
+          gh release create "$TAG" xml-lint.phar --draft --verify-tag --title "$TAG" --notes-file notes.md
