@@ -16,6 +16,7 @@ namespace sclable\xmlLint\console\command;
 use sclable\xmlLint\data\FileReport;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
+use sclable\xmlLint\validator\helper\XmlCatalog;
 use sclable\xmlLint\validator\ValidationFactory;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\NullOutput;
@@ -41,6 +42,7 @@ final class LintCommand extends Command
     public const OPTION_PATTERN = 'pattern';
     public const OPTION_NO_XSD = 'skip-xsd';
     public const OPTION_REPORT = 'report';
+    public const OPTION_CATALOG = 'catalog';
 
     private OutputInterface $output;
 
@@ -88,6 +90,12 @@ final class LintCommand extends Command
                 'Skip downloading and checking against XSD-files.'
             )
             ->addOption(
+                self::OPTION_CATALOG,
+                null,
+                InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
+                'An XML catalog file that maps schema locations like urn:... to files, can be repeated.'
+            )
+            ->addOption(
                 self::OPTION_REPORT,
                 null,
                 InputOption::VALUE_REQUIRED,
@@ -113,7 +121,7 @@ final class LintCommand extends Command
         if ($input->getOption(self::OPTION_NO_XSD)) {
             $this->validator = ValidationFactory::createLintOnlyValidation();
         } else {
-            $this->validator = ValidationFactory::createDefaultCollection();
+            $this->validator = ValidationFactory::createDefaultCollection($this->catalog());
         }
 
         $file = self::string($input->getArgument(self::ARGUMENT_FILE));
@@ -218,6 +226,18 @@ final class LintCommand extends Command
         $values = array_map('trim', explode(',', self::string($this->input->getOption($name))));
 
         return array_values(array_filter($values, static fn (string $value): bool => '' !== $value));
+    }
+
+    private function catalog(): XmlCatalog
+    {
+        /** @var list<string> $files */
+        $files = $this->input->getOption(self::OPTION_CATALOG);
+
+        try {
+            return XmlCatalog::fromFiles(...$files);
+        } catch (\InvalidArgumentException $e) {
+            throw new InvalidOptionException($e->getMessage(), 0, $e);
+        }
     }
 
     private static function string(mixed $value): string

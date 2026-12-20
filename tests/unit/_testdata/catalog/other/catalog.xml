@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <system systemId="urn:test:note" uri="note.xsd"/>
+    <system systemId="urn:test:other" uri="note.xsd"/>
+</catalog>

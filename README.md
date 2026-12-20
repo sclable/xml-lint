@@ -44,6 +44,7 @@ The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do
 * `-e`, `--exclude=dir1,dir2` skip directories, by name or by path relative to the given directory
 * `-p`, `--pattern=*.xml,*.svg` only lint files that match one of the patterns (default: `*.xml` and `*.xml.dist`)
 * `-s`, `--skip-xsd` only check the syntax, don't validate against the XSD schema
+* `--catalog=FILE` map schema locations to files with an XML catalog, can be repeated (see below)
 * `--report=checkstyle|junit|github` write a CI report to standard output instead of the usual progress and summary
 * `-v` show each file name and its result
 * `-q` only show errors
@@ -68,6 +69,30 @@ several namespace and schema pairs, all of them are used:
 Relative schema paths are resolved against the xml file, then against the working directory.
 Remote schemas are downloaded once per run. Files without a schema are only checked for
 well-formedness.
+
+#### XML catalogs
+
+Some projects use schema locations that are no file or URL, like Magento's
+`urn:magento:framework:ObjectManager/etc/config.xsd`. An
+[OASIS XML catalog](https://www.oasis-open.org/committees/download.php/14809/xml-catalogs.html)
+maps them to files, also for the includes and imports inside the schemas:
+
+```xml
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <system systemId="urn:magento:module:Magento_Store:etc/config.xsd" uri="../vendor/magento/module-store/etc/config.xsd"/>
+    <rewriteSystem systemIdStartString="urn:magento:framework:" rewritePrefix="../vendor/magento/framework/"/>
+</catalog>
+```
+
+```shell
+vendor/bin/xml-lint --catalog=.vscode/urn-catalog.xml app/code
+```
+
+Magento creates such a catalog with `bin/magento dev:urn-catalog:generate --ide=vscode .vscode/urn-catalog.xml`.
+
+The `system`, `uri`, `rewriteSystem` and `rewriteURI` entries are supported, also inside
+`group`. Relative paths are relative to the catalog file, or to its `xml:base`. The first
+matching entry wins; for the rewrite entries, the longest matching start string wins.
 
 #### CI reports
 

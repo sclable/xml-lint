@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#33](https://github.com/sclable/xml-lint/pull/33) by @judzi. Files that use only
   `xsi:schemaLocation` were only checked for well-formedness before, so they can fail now.
   Use `-s` to skip the validation.
+- `--catalog=FILE` maps schema locations like `urn:magento:...` to files with an OASIS XML
+  catalog, also for the includes inside the schemas
+  ([#27](https://github.com/sclable/xml-lint/issues/27)).
 
 ### Fixed
 

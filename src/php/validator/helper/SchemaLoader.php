@@ -32,8 +32,10 @@ final class SchemaLoader
     /**
      * @param null|(\Closure(string): (false|string)) $fetch downloads a remote file
      */
-    public function __construct(?\Closure $fetch = null)
-    {
+    public function __construct(
+        ?\Closure $fetch = null,
+        private readonly XmlCatalog $catalog = new XmlCatalog(),
+    ) {
         $this->fetch = $fetch ?? static fn (string $url): string|false => @file_get_contents($url);
     }
 
@@ -51,6 +53,29 @@ final class SchemaLoader
 
         return 'file://' . (str_starts_with($path, '/') ? '' : '/')
             . implode('/', array_map('rawurlencode', explode('/', $path)));
+    }
+
+    /**
+     * the local path of a file URI, null for other URIs.
+     */
+    public static function uriToPath(string $uri): ?string
+    {
+        if (1 !== preg_match('~^file://(localhost)?(/.*)$~i', $uri, $matches)) {
+            return null;
+        }
+
+        $path = rawurldecode($matches[2]);
+
+        // file:///C:/dir on windows
+        return 1 === preg_match('~^/[a-z]:/~i', $path) ? substr($path, 1) : $path;
+    }
+
+    /**
+     * a location after applying the catalog.
+     */
+    public function resolve(string $location): string
+    {
+        return $this->catalog->resolve($location);
     }
 
     /**
@@ -135,7 +160,12 @@ final class SchemaLoader
      */
     private function loadEntity(?string $publicId, ?string $systemId, array $context): mixed
     {
-        if (null === $systemId || !self::isRemote($systemId)) {
+        if (null === $systemId) {
+            return null;
+        }
+
+        $systemId = $this->resolve($systemId);
+        if (!self::isRemote($systemId)) {
             return $systemId;
         }
 

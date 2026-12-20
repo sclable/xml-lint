@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <system systemId="urn:test:note" uri="schemas/note.xsd"/>
+    <system systemId="urn:test:types" uri="schemas/types.xsd"/>
+    <uri name="urn:test:uri-note" uri="./schemas/note.xsd"/>
+    <!-- the shorter start string comes first, the longer one has to win -->
+    <rewriteSystem systemIdStartString="urn:test:" rewritePrefix="missing/"/>
+    <rewriteSystem systemIdStartString="urn:test:pkg:" rewritePrefix="schemas/"/>
+    <rewriteURI uriStartString="https://schemas.example.test/" rewritePrefix="schemas/"/>
+    <group xml:base="schemas/">
+        <system systemId="urn:test:base" uri="note.xsd"/>
+    </group>
+    <system systemId="urn:test:absolute" uri="https://schemas.example.test/absolute.xsd"/>
+</catalog>

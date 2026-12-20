@@ -17,6 +17,8 @@ use PHPUnit\Framework\TestCase;
 use sclable\xmlLint\data\FileReport;
 use sclable\xmlLint\validator\XsdValidation;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use sclable\xmlLint\validator\helper\XmlCatalog;
 use sclable\xmlLint\validator\helper\SchemaLoader;
 use sclable\xmlLint\validator\helper\LibXmlErrorFormatter;
 
@@ -25,9 +27,11 @@ use sclable\xmlLint\validator\helper\LibXmlErrorFormatter;
  */
 #[CoversClass(XsdValidation::class)]
 #[CoversClass(SchemaLoader::class)]
+#[CoversClass(XmlCatalog::class)]
 class XsdValidationTest extends TestCase
 {
     private const SCHEMA_LOCATION_DIR = __DIR__ . '/../_testdata/schema_location';
+    private const CATALOG_DIR = __DIR__ . '/../_testdata/catalog';
 
     public function testValidateIntactFileWithXsd(): void
     {
@@ -264,6 +268,77 @@ class XsdValidationTest extends TestCase
         } finally {
             libxml_set_external_entity_loader(null);
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function catalogFiles(): iterable
+    {
+        yield 'system' => ['note.xml'];
+        yield 'uri' => ['uri.xml'];
+        yield 'rewrite with the longest prefix' => ['rewrite.xml'];
+        yield 'xml:base' => ['base.xml'];
+    }
+
+    #[DataProvider('catalogFiles')]
+    public function testSchemaLocationFromCatalog(string $file): void
+    {
+        [$valid, $report] = self::validateWithCatalog(self::CATALOG_DIR, $file);
+
+        $this->assertSame([], self::messages($report));
+        $this->assertTrue($valid);
+    }
+
+    public function testCatalogAppliesToIncludesInSchemas(): void
+    {
+        [$valid, $report] = self::validateWithCatalog(self::CATALOG_DIR, 'note_invalid.xml');
+
+        $this->assertFalse($valid);
+        $this->assertStringContainsString("[facet 'maxLength']", implode(PHP_EOL, self::messages($report)));
+    }
+
+    public function testCatalogInPathWithSpaces(): void
+    {
+        $dir = sys_get_temp_dir() . '/xml-lint catalog ' . uniqid();
+        $files = ['catalog.xml', 'note_invalid.xml', 'schemas/note.xsd', 'schemas/types.xsd'];
+        mkdir($dir . '/schemas', recursive: true);
+        foreach ($files as $file) {
+            copy(self::CATALOG_DIR . '/' . $file, $dir . '/' . $file);
+        }
+
+        try {
+            [$valid, $report] = self::validateWithCatalog($dir, 'note_invalid.xml');
+        } finally {
+            array_map(static fn (string $file): bool => unlink($dir . '/' . $file), $files);
+            rmdir($dir . '/schemas');
+            rmdir($dir);
+        }
+
+        $this->assertFalse($valid);
+        $this->assertStringContainsString("[facet 'maxLength']", implode(PHP_EOL, self::messages($report)));
+    }
+
+    public function testHintAtCatalogForUnmappedLocation(): void
+    {
+        [$valid, $report] = self::validateWithCatalog(self::CATALOG_DIR, 'unmapped.xml');
+
+        $this->assertFalse($valid);
+        $this->assertSame(
+            ['unable to validate, no schema file for "urn:other:unknown", map it to a file with --catalog'],
+            self::messages($report)
+        );
+    }
+
+    /**
+     * @return array{bool, FileReport}
+     */
+    private static function validateWithCatalog(string $dir, string $file): array
+    {
+        $loader = new SchemaLoader(catalog: XmlCatalog::fromFiles($dir . '/catalog.xml'));
+        $report = new FileReport(new \SplFileInfo($dir . '/' . $file));
+
+        return [(new XsdValidation(new LibXmlErrorFormatter(), $loader))->validateFile($report), $report];
     }
 
     /**
