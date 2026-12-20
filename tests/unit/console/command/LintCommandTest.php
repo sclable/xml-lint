@@ -30,15 +30,21 @@ class LintCommandTest extends TestCase
 
     private string $cwd;
 
+    private string|false $githubActions;
+
     protected function setUp(): void
     {
         $this->cwd = (string) getcwd();
         chdir(dirname(__DIR__, 3) . '/functional/_testdata');
+        // CI runs inside GitHub Actions, which changes the default format
+        $this->githubActions = getenv('GITHUB_ACTIONS');
+        putenv('GITHUB_ACTIONS');
     }
 
     protected function tearDown(): void
     {
         chdir($this->cwd);
+        putenv(false === $this->githubActions ? 'GITHUB_ACTIONS' : 'GITHUB_ACTIONS=' . $this->githubActions);
     }
 
     public function testPrintsRelativePathOfBrokenFile(): void
@@ -151,11 +157,12 @@ class LintCommandTest extends TestCase
         $this->execute(['file' => ['fourtytwo.xml'], '--catalog' => ['missing.xml']]);
     }
 
-    public function testRejectsUnknownReportFormat(): void
+    public function testRejectsUnknownFormat(): void
     {
         $this->expectException(InvalidOptionException::class);
+        $this->expectExceptionMessage('Unknown format "xml" for the "--format" option, use one of "txt", "json", "checkstyle", "junit", "github".');
 
-        $this->execute(['file' => [self::TREE], '--report' => 'other']);
+        $this->execute(['file' => [self::TREE], '--format' => 'xml']);
     }
 
     public function testRejectsInvalidRecursiveValue(): void

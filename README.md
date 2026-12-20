@@ -49,7 +49,7 @@ The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do
 * `-p`, `--pattern=*.xml,*.svg` only lint files that match one of the patterns (default: `*.xml` and `*.xml.dist`)
 * `-s`, `--skip-xsd` only check the syntax, don't validate against the XSD schema
 * `--catalog=FILE` map schema locations to files with an XML catalog, can be repeated (see below)
-* `--report=checkstyle|junit|github` write a CI report to standard output instead of the usual progress and summary
+* `--format=txt|json|checkstyle|junit|github` the output format (see below)
 * `-v` show each file name and its result
 * `-q` only show errors
 * `--silent` show nothing, only set the exit code
@@ -98,19 +98,41 @@ The `system`, `uri`, `rewriteSystem` and `rewriteURI` entries are supported, als
 `group`. Relative paths are relative to the catalog file, or to its `xml:base`. The first
 matching entry wins; for the rewrite entries, the longest matching start string wins.
 
-#### CI reports
+#### Output formats
+
+* `txt` the progress, the errors and a summary. The default outside GitHub Actions.
+* `github` the same as `txt`, plus an error annotation for each problem, so GitHub shows
+  them in the pull request. The default inside GitHub Actions.
+* `json`, `checkstyle` and `junit` write only the report to standard output, without the
+  version, progress and summary, so it can be piped or saved:
 
 ```shell
-vendor/bin/xml-lint --report=checkstyle config/ > checkstyle.xml
-vendor/bin/xml-lint --report=junit config/ > junit.xml
-vendor/bin/xml-lint --report=github config/
+vendor/bin/xml-lint --format=checkstyle config/ > checkstyle.xml
 ```
 
-Checkstyle lists each problem under its file. JUnit records one test case per
-file and groups all problems for that file into one failure. GitHub Actions
-receives one error annotation per problem, with the line and column when
-available. A successful run in GitHub mode prints nothing. Report formats
-do not change the exit code. Use `--silent` to suppress the report entirely.
+JSON has one entry per file, with `line`, `column` and the libxml `code` as separate
+fields (`null` when unknown):
+
+```json
+[
+    {
+        "file": "config/broken.xml",
+        "valid": false,
+        "messages": [
+            {
+                "line": 5,
+                "column": 11,
+                "code": 76,
+                "message": "Opening and ending tag mismatch: baz line 4 and bar"
+            }
+        ]
+    }
+]
+```
+
+Checkstyle lists each problem under its file, with the line and column. JUnit has one test
+case per file and one failure with all problems of that file. The format doesn't change the
+exit code. `-q` keeps the reports and annotations, `--silent` hides them too.
 
 #### Exit codes
 

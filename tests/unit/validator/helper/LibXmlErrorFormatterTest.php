@@ -14,60 +14,38 @@ declare(strict_types=1);
 namespace sclable\xmlLint\tests\unit\validator\helper;
 
 use PHPUnit\Framework\TestCase;
+use sclable\xmlLint\data\ValidationProblem;
+use PHPUnit\Framework\Attributes\CoversClass;
 use sclable\xmlLint\validator\helper\LibXmlErrorFormatter;
 
-/**
- * Class LibXmlErrorFormatterTest.
- */
+#[CoversClass(LibXmlErrorFormatter::class)]
 class LibXmlErrorFormatterTest extends TestCase
 {
-    public function testFormatError(): void
+    public function testKeepsLocationAndCodeApartFromTheMessage(): void
     {
-        $errors = [$this->createLibXmlError('test', 1, 2)];
-        $this->assertEquals(
-            [
-                'Line 2: [1] test',
-            ],
-            (new LibXmlErrorFormatter())->formatErrors($errors)
-        );
+        $problems = (new LibXmlErrorFormatter())->formatProblems([self::error("tag mismatch\n", 76, 5, 11)]);
+
+        $this->assertEquals([new ValidationProblem('tag mismatch', 5, 11, 76)], $problems);
     }
 
-    public function testCustomFormatError(): void
+    public function testDropsExactDuplicatesOnly(): void
     {
-        $errors = [$this->createLibXmlError('test', 1, 2)];
-        $formatter = new LibXmlErrorFormatter();
-        $formatter->setFormat('%s / %s / %s');
-        $this->assertEquals(
-            [
-                '2 / 1 / test',
-            ],
-            $formatter->formatErrors($errors)
-        );
+        $problems = (new LibXmlErrorFormatter())->formatProblems([
+            self::error('test', 1, 2, 3),
+            self::error('test', 1, 2, 3),
+            self::error('test', 1, 2, 4),
+        ]);
+
+        $this->assertSame([3, 4], array_map(static fn (ValidationProblem $problem): int => $problem->column, $problems));
     }
 
-    public function testFilterDuplicates(): void
-    {
-        $errors = [
-            $this->createLibXmlError('test', 1, 2),
-            $this->createLibXmlError('test', 1, 2),
-        ];
-
-        $this->assertCount(1, (new LibXmlErrorFormatter())->formatErrors($errors));
-    }
-
-    /**
-     * @param string $msg
-     * @param int    $code
-     * @param int    $line
-     *
-     * @return \LibXMLError
-     */
-    private function createLibXmlError($msg, $code, $line)
+    private static function error(string $message, int $code, int $line, int $column): \LibXMLError
     {
         $error = new \LibXMLError();
-        $error->message = $msg;
+        $error->message = $message;
         $error->code = $code;
         $error->line = $line;
+        $error->column = $column;
 
         return $error;
     }

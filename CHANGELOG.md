@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#27](https://github.com/sclable/xml-lint/issues/27)).
 - Lint several files and directories in one run, like `xml-lint config/ phpunit.xml.dist`.
   A file that is found twice is linted once.
+- `--format=txt|json|checkstyle|junit|github` for CI systems and other tools
+  ([#57](https://github.com/sclable/xml-lint/issues/57)). Inside GitHub Actions the default
+  is `github`, which adds an annotation for each problem to the usual output. Checkstyle,
+  JUnit and GitHub annotations contributed by @Boulea7 in
+  [#60](https://github.com/sclable/xml-lint/pull/60).
 
 ### Fixed
 
