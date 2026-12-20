@@ -177,7 +177,8 @@ final class XsdValidation implements ValidationInterface
             return $path;
         }
 
-        $relativeToFile = $file->getPath() . '/' . $path;
+        $directory = $file->getPath();
+        $relativeToFile = '' === $directory ? $path : $directory . '/' . $path;
 
         return !file_exists($relativeToFile) && file_exists($path) ? $path : $relativeToFile;
     }

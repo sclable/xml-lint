@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An unreadable file printed a PHP warning to standard output, which broke the `json`,
   `checkstyle` and `junit` reports.
+- A missing schema next to a file given without a directory, like `xml-lint config.xml`,
+  was reported as `/schema.xsd`.
 
 ## [1.1.1] - 2026-12-20
 
