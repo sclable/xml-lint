@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is `github`, which adds an annotation for each problem to the usual output. Checkstyle,
   JUnit and GitHub annotations contributed by @Boulea7 in
   [#60](https://github.com/sclable/xml-lint/pull/60).
+- A self-contained `xml-lint.phar` is attached to every GitHub release ([#59](https://github.com/sclable/xml-lint/issues/59)).
 
 ### Fixed
 
