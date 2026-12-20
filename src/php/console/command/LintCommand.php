@@ -234,7 +234,7 @@ final class LintCommand extends Command
         try {
             return XmlCatalog::fromFiles(...$files);
         } catch (\InvalidArgumentException $e) {
-            throw new InvalidOptionException($e->getMessage(), 0, $e);
+            throw new InvalidOptionException($e->getMessage());
         }
     }
 

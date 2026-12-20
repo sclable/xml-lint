@@ -100,6 +100,43 @@ class XsdValidationTest extends TestCase
         );
     }
 
+    public function testResolveSchemaNextToFileGivenWithoutDirectory(): void
+    {
+        $cwd = (string) getcwd();
+        chdir(dirname(__DIR__) . '/_testdata');
+
+        try {
+            $report = new FileReport(new \SplFileInfo('with_not_existing_xsd.xml'));
+            $validator = new XsdValidation(new LibXmlErrorFormatter());
+            $this->assertFalse($validator->validateFile($report));
+        } finally {
+            chdir($cwd);
+        }
+
+        $this->assertSame(['unable to validate, schema file is not readable: i_dont_exist.xsd'], self::messages($report));
+    }
+
+    public function testSkipUnreadableFileWithoutWarning(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'xml-lint');
+        file_put_contents($file, '<a/>');
+        chmod($file, 0);
+
+        try {
+            if (is_readable($file)) {
+                $this->markTestSkipped('the file is still readable, probably running as root');
+            }
+
+            $report = new FileReport(new \SplFileInfo($file));
+            $validator = new XsdValidation(new LibXmlErrorFormatter());
+            $this->assertFalse($validator->validateFile($report));
+            $this->assertSame([], self::messages($report));
+        } finally {
+            chmod($file, 0o600);
+            unlink($file);
+        }
+    }
+
     public function testUseInternalCache(): void
     {
         $file = new \SplFileInfo(

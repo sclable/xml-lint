@@ -175,6 +175,13 @@ class ApplicationTest extends TestCase
         }
     }
 
+    public function testInvalidCatalogIsReportedOnce(): void
+    {
+        $display = $this->runReport(['--catalog' => ['missing.xml'], 'file' => [self::DATA . '/fourtytwo.xml']], 1);
+
+        $this->assertSame(1, substr_count($display, 'catalog file not found or not readable: "missing.xml"'));
+    }
+
     public function testTextHelpStartsWithTheVersion(): void
     {
         $tester = $this->runHelp(['--help' => true]);

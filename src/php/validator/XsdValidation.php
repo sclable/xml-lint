@@ -36,7 +36,8 @@ final class XsdValidation implements ValidationInterface
     {
         $file = $report->getFile()->getRealPath();
 
-        if (empty($file)) {
+        // LintValidation reports missing and unreadable files
+        if (false === $file || !is_readable($file)) {
             return false;
         }
 
@@ -176,7 +177,8 @@ final class XsdValidation implements ValidationInterface
             return $path;
         }
 
-        $relativeToFile = $file->getPath() . '/' . $path;
+        $directory = $file->getPath();
+        $relativeToFile = '' === $directory ? $path : $directory . '/' . $path;
 
         return !file_exists($relativeToFile) && file_exists($path) ? $path : $relativeToFile;
     }
