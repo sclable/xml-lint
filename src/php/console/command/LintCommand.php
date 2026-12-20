@@ -24,6 +24,7 @@ use sclable\xmlLint\validator\ValidationInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\CI\GithubActionReporter;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 
 /**
@@ -41,7 +42,7 @@ final class LintCommand extends Command
     public const OPTION_EXCLUDE = 'exclude';
     public const OPTION_PATTERN = 'pattern';
     public const OPTION_NO_XSD = 'skip-xsd';
-    public const OPTION_REPORT = 'report';
+    public const OPTION_FORMAT = 'format';
     public const OPTION_CATALOG = 'catalog';
 
     private OutputInterface $output;
@@ -95,10 +96,12 @@ final class LintCommand extends Command
                 'An XML catalog file that maps schema locations like urn:... to files, can be repeated.'
             )
             ->addOption(
-                self::OPTION_REPORT,
+                self::OPTION_FORMAT,
                 null,
                 InputOption::VALUE_REQUIRED,
-                'Write a CI report instead of progress and summary (checkstyle, junit or github).'
+                sprintf('The output format ("%s"), "github" inside GitHub Actions, "txt" otherwise', implode('", "', ReportFormat::values())),
+                null,
+                ReportFormat::values()
             )
         ;
     }
@@ -106,14 +109,10 @@ final class LintCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $start = microtime(true);
-        $option = $input->getOption(self::OPTION_REPORT);
-        $format = ReportFormat::tryFrom(self::string($option));
-        if (null !== $option && null === $format) {
-            throw new InvalidOptionException('The "--report" option expects checkstyle, junit or github.');
-        }
+        $format = self::format($input);
 
         $this->reports = [];
-        $this->output = null === $format ? $output : new NullOutput();
+        $this->output = $format->isMachineReadable() ? new NullOutput() : $output;
         $this->input = $input;
         $recursive = $this->isRecursive();
 
@@ -132,12 +131,9 @@ final class LintCommand extends Command
             $status = (is_dir($path) ? $this->lintDir($path, $recursive) : $this->lintFile(new \SplFileInfo($path))) && $status;
         }
 
-        if (null !== $format) {
-            $output->write(
-                $format->render($this->reports),
-                false,
-                OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET
-            );
+        $report = $format->render($this->reports);
+        if (null !== $report) {
+            $output->write($report, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
 
             return $status ? 0 : 1;
         }
@@ -146,6 +142,9 @@ final class LintCommand extends Command
 
         if (false === $status) {
             $this->printReportsOfFilesWithProblems();
+            if (ReportFormat::Github === $format) {
+                $this->annotate($output);
+            }
         }
 
         $this->output->writeln(sprintf(
@@ -239,6 +238,48 @@ final class LintCommand extends Command
         }
     }
 
+    private static function format(InputInterface $input): ReportFormat
+    {
+        $value = $input->getOption(self::OPTION_FORMAT);
+        if (null === $value) {
+            return GithubActionReporter::isGithubActionEnvironment() ? ReportFormat::Github : ReportFormat::Txt;
+        }
+
+        $value = self::string($value);
+        $format = ReportFormat::tryFrom($value);
+        if (null === $format) {
+            throw new InvalidOptionException(sprintf('Unknown format "%s" for the "--format" option, use one of "%s".', $value, implode('", "', ReportFormat::values())));
+        }
+
+        return $format;
+    }
+
+    /**
+     * add a GitHub Actions annotation for each problem, like the errors also with --quiet.
+     */
+    private function annotate(OutputInterface $output): void
+    {
+        if ($output->isSilent()) {
+            return;
+        }
+
+        $verbosity = $output->getVerbosity();
+        // the reporter writes with normal verbosity
+        $output->setVerbosity(max($verbosity, OutputInterface::VERBOSITY_NORMAL));
+        $reporter = new GithubActionReporter($output);
+        foreach ($this->reports as $report) {
+            foreach ($report->getProblems() as $problem) {
+                $reporter->error(
+                    $problem->getMessage(),
+                    $report->getFile()->getPathname(),
+                    $problem->line ?: null,
+                    $problem->column ?: null
+                );
+            }
+        }
+        $output->setVerbosity($verbosity);
+    }
+
     private static function string(mixed $value): string
     {
         return is_string($value) ? $value : '';
@@ -259,7 +300,7 @@ final class LintCommand extends Command
             $lines[] = 'file: ' . $report->getFile()->getPathname();
 
             foreach ($report->getProblems() as $problem) {
-                $lines[] = '  > ' . $problem->getMessage();
+                $lines[] = '  > ' . $problem->describe();
             }
 
             $lines[] = ' - - ';

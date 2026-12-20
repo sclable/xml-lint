@@ -16,6 +16,7 @@ namespace sclable\xmlLint\console\application;
 use Composer\InstalledVersions;
 use Symfony\Component\Console\Command\Command;
 use sclable\xmlLint\console\command\LintCommand;
+use sclable\xmlLint\console\command\ReportFormat;
 use Symfony\Component\Console\Command\HelpCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -67,11 +68,12 @@ final class Application extends \Symfony\Component\Console\Application
 
     private static function isMachineReadable(Command $command, InputInterface $input): bool
     {
+        $format = $input->getParameterOption('--format', 'txt', true);
+
         if ($command instanceof LintCommand) {
-            return $input->hasParameterOption('--' . LintCommand::OPTION_REPORT, true);
+            return is_string($format) && (ReportFormat::tryFrom($format)?->isMachineReadable() ?? false);
         }
 
-        return $command instanceof HelpCommand
-            && 'txt' !== $input->getParameterOption('--format', 'txt', true);
+        return $command instanceof HelpCommand && 'txt' !== $format;
     }
 }

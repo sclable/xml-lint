@@ -27,4 +27,10 @@ class ValidationProblemTest extends TestCase
         $problem = ValidationProblem::create($msg);
         $this->assertEquals($msg, $problem->getMessage());
     }
+
+    public function testDescribeAddsLineAndCodeOfLibxmlProblems(): void
+    {
+        $this->assertSame('Line 5: [76] tag mismatch', (new ValidationProblem('tag mismatch', 5, 11, 76))->describe());
+        $this->assertSame('file not found: a.xml', ValidationProblem::create('file not found: a.xml')->describe());
+    }
 }

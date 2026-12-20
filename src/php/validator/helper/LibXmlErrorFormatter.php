@@ -20,54 +20,21 @@ use sclable\xmlLint\data\ValidationProblem;
  */
 final class LibXmlErrorFormatter
 {
-    private string $format = 'Line %s: [%s] %s';
-
     /**
-     * @param array<int, \LibXMLError> $xmlErrors
-     *
-     * @return array<int, string>
-     */
-    public function formatErrors(array $xmlErrors): array
-    {
-        $messages = [];
-        foreach ($xmlErrors as $xmlError) {
-            $messages[] = $this->format($xmlError);
-        }
-
-        return array_unique($messages);
-    }
-
-    /**
-     * @param array<int, \LibXMLError> $errors
+     * @param array<\LibXMLError> $errors
      *
      * @return list<ValidationProblem>
      */
     public function formatProblems(array $errors): array
     {
-        $errors = array_values($errors);
         $problems = [];
-        foreach ($this->formatErrors($errors) as $index => $message) {
-            $error = $errors[$index];
-            $problems[] = new ValidationProblem($message, $error->line, $error->column);
+        foreach ($errors as $error) {
+            $message = trim($error->message);
+            // libxml can report the same error more than once
+            $key = implode(':', [$error->line, $error->column, $error->code, $message]);
+            $problems[$key] ??= new ValidationProblem($message, $error->line, $error->column, $error->code);
         }
 
-        return $problems;
-    }
-
-    private function format(\LibXMLError $xmlError): string
-    {
-        return sprintf(
-            $this->format,
-            $xmlError->line,
-            $xmlError->code,
-            trim($xmlError->message)
-        );
-    }
-
-    public function setFormat(string $format): self
-    {
-        $this->format = $format;
-
-        return $this;
+        return array_values($problems);
     }
 }

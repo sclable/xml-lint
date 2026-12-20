@@ -14,26 +14,73 @@ declare(strict_types=1);
 namespace sclable\xmlLint\console\command;
 
 use sclable\xmlLint\data\FileReport;
+use sclable\xmlLint\data\ValidationProblem;
 
 /**
  * @internal
  */
 enum ReportFormat: string
 {
+    case Txt = 'txt';
+    case Json = 'json';
     case Checkstyle = 'checkstyle';
     case Junit = 'junit';
     case Github = 'github';
 
     /**
-     * @param array<FileReport> $reports
+     * @return list<string>
      */
-    public function render(array $reports): string
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * whether the output holds only the report, without progress and summary.
+     */
+    public function isMachineReadable(): bool
     {
         return match ($this) {
+            self::Txt, self::Github => false,
+            self::Json, self::Checkstyle, self::Junit => true,
+        };
+    }
+
+    /**
+     * @param array<FileReport> $reports
+     *
+     * @return null|string the report, null for the formats that use the text output
+     */
+    public function render(array $reports): ?string
+    {
+        return match ($this) {
+            self::Txt, self::Github => null,
+            self::Json => self::json($reports),
             self::Checkstyle => self::checkstyle($reports),
             self::Junit => self::junit($reports),
-            self::Github => self::github($reports),
         };
+    }
+
+    /**
+     * @param array<FileReport> $reports
+     */
+    private static function json(array $reports): string
+    {
+        $files = [];
+        foreach ($reports as $report) {
+            $files[] = [
+                'file' => $report->getFile()->getPathname(),
+                'valid' => !$report->hasProblems(),
+                'messages' => array_map(static fn (ValidationProblem $problem): array => [
+                    'line' => $problem->line ?: null,
+                    'column' => $problem->column ?: null,
+                    'code' => $problem->code ?: null,
+                    'message' => $problem->getMessage(),
+                ], $report->getProblems()),
+            ];
+        }
+
+        return json_encode($files, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) . "\n";
     }
 
     private static function xml(string $text): string
@@ -81,10 +128,11 @@ enum ReportFormat: string
             $cases[] = sprintf('  <testcase classname="xml-lint" name="%s" file="%s">', $path, $path);
             if ($report->hasProblems()) {
                 ++$failures;
-                $messages = [];
-                foreach ($report->getProblems() as $problem) {
-                    $messages[] = self::xml($problem->getMessage());
-                }
+                // JUnit has no fields for the location, so the messages keep it
+                $messages = array_map(
+                    static fn (ValidationProblem $problem): string => self::xml($problem->describe()),
+                    $report->getProblems()
+                );
                 $cases[] = sprintf('    <failure message="%s">%s</failure>', $messages[0], implode("\n", $messages));
             }
             $cases[] = '  </testcase>';
@@ -97,28 +145,5 @@ enum ReportFormat: string
             $failures,
             implode("\n", $cases)
         );
-    }
-
-    /**
-     * @param array<FileReport> $reports
-     */
-    private static function github(array $reports): string
-    {
-        $escape = ['%' => '%25', "\r" => '%0D', "\n" => '%0A'];
-        $result = '';
-        foreach ($reports as $report) {
-            $path = strtr($report->getFile()->getPathname(), $escape + [':' => '%3A', ',' => '%2C']);
-            foreach ($report->getProblems() as $problem) {
-                $result .= sprintf(
-                    "::error file=%s%s%s::%s\n",
-                    $path,
-                    $problem->line > 0 ? ',line=' . $problem->line : '',
-                    $problem->column > 0 ? ',col=' . $problem->column : '',
-                    strtr($problem->getMessage(), $escape)
-                );
-            }
-        }
-
-        return $result;
     }
 }
