@@ -44,6 +44,25 @@ class SchemaLoaderTest extends TestCase
         $this->assertSame($expected, SchemaLoader::resolveUri($base, $reference));
     }
 
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function fileUris(): iterable
+    {
+        yield 'encoded' => ['file:///tmp/a%20b/c%25d.xsd', '/tmp/a b/c%d.xsd'];
+        yield 'localhost' => ['file://localhost/tmp/a.xsd', '/tmp/a.xsd'];
+        yield 'windows drive' => ['file:///C:/dir/a.xsd', 'C:/dir/a.xsd'];
+        yield 'other host' => ['file://server/a.xsd', null];
+        yield 'remote' => ['https://example.test/a.xsd', null];
+        yield 'urn' => ['urn:test:a', null];
+    }
+
+    #[DataProvider('fileUris')]
+    public function testUriToPath(string $uri, ?string $expected): void
+    {
+        $this->assertSame($expected, SchemaLoader::uriToPath($uri));
+    }
+
     public function testFailedDownloadIsNotRepeated(): void
     {
         $calls = 0;

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace sclable\xmlLint\validator;
 
+use sclable\xmlLint\validator\helper\XmlCatalog;
+use sclable\xmlLint\validator\helper\SchemaLoader;
 use sclable\xmlLint\validator\helper\LibXmlErrorFormatter;
 
 /**
@@ -20,14 +22,14 @@ use sclable\xmlLint\validator\helper\LibXmlErrorFormatter;
  */
 final class ValidationFactory
 {
-    public static function createDefaultCollection(): ValidationInterface
+    public static function createDefaultCollection(XmlCatalog $catalog = new XmlCatalog()): ValidationInterface
     {
         $collection = new ValidationCollection();
 
         $formatter = new LibXmlErrorFormatter();
 
         $collection->addValidation(new LintValidation($formatter))
-            ->addValidation(new XsdValidation($formatter));
+            ->addValidation(new XsdValidation($formatter, new SchemaLoader(catalog: $catalog)));
 
         return $collection;
     }

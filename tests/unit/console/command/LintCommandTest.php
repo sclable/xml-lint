@@ -26,6 +26,7 @@ use Symfony\Component\Console\Exception\InvalidOptionException;
 class LintCommandTest extends TestCase
 {
     private const TREE = __DIR__ . '/../../_testdata/tree';
+    private const CATALOG_DIR = __DIR__ . '/../../_testdata/catalog';
 
     private string $cwd;
 
@@ -99,6 +100,28 @@ class LintCommandTest extends TestCase
 
         $this->assertSame(0, $tester->getStatusCode());
         $this->assertStringContainsString('3 files /', $tester->getDisplay());
+    }
+
+    public function testCatalogMapsSchemaLocations(): void
+    {
+        $file = self::CATALOG_DIR . '/note_invalid.xml';
+
+        $this->assertStringContainsString('map it to a file with --catalog', $this->execute(['file' => $file])->getDisplay());
+
+        $tester = $this->execute([
+            'file' => $file,
+            '--catalog' => [self::CATALOG_DIR . '/catalog.xml', self::CATALOG_DIR . '/other/catalog.xml'],
+        ]);
+        $this->assertSame(1, $tester->getStatusCode());
+        $this->assertStringContainsString("[facet 'maxLength']", $tester->getDisplay());
+    }
+
+    public function testRejectsInvalidCatalog(): void
+    {
+        $this->expectException(InvalidOptionException::class);
+        $this->expectExceptionMessage('catalog file not found or not readable: "missing.xml"');
+
+        $this->execute(['file' => 'fourtytwo.xml', '--catalog' => ['missing.xml']]);
     }
 
     public function testRejectsUnknownReportFormat(): void

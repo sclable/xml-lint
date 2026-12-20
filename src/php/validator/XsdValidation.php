@@ -130,16 +130,24 @@ final class XsdValidation implements ValidationInterface
      */
     private function getSchemaUri(string $location, FileReport $report): ?string
     {
+        $location = $this->loader->resolve($location);
         $isUri = 1 === preg_match('~^[a-z][a-z0-9+.-]+:~i', $location);
+        $path = $isUri ? SchemaLoader::uriToPath($location) : $this->resolvePath($location, $report->getFile());
 
-        if (!$isUri) {
-            $location = $this->resolvePath($location, $report->getFile());
-
-            if (!is_readable($location)) {
-                $report->reportProblem('unable to validate, schema file is not readable: ' . $location);
+        if (null !== $path) {
+            if (!is_readable($path)) {
+                $report->reportProblem('unable to validate, schema file is not readable: ' . $path);
 
                 return null;
             }
+            $location = $path;
+        } elseif (!SchemaLoader::isRemote($location)) {
+            $report->reportProblem(sprintf(
+                'unable to validate, no schema file for "%s", map it to a file with --catalog',
+                $location
+            ));
+
+            return null;
         }
 
         $content = $this->loader->read($location);
@@ -156,7 +164,7 @@ final class XsdValidation implements ValidationInterface
             return null;
         }
 
-        return $isUri ? $location : SchemaLoader::pathToUri((string) realpath($location));
+        return null === $path ? $location : SchemaLoader::pathToUri((string) realpath($path));
     }
 
     /**
