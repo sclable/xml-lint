@@ -100,6 +100,27 @@ class XsdValidationTest extends TestCase
         );
     }
 
+    public function testSkipUnreadableFileWithoutWarning(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'xml-lint');
+        file_put_contents($file, '<a/>');
+        chmod($file, 0);
+
+        try {
+            if (is_readable($file)) {
+                $this->markTestSkipped('the file is still readable, probably running as root');
+            }
+
+            $report = new FileReport(new \SplFileInfo($file));
+            $validator = new XsdValidation(new LibXmlErrorFormatter());
+            $this->assertFalse($validator->validateFile($report));
+            $this->assertSame([], self::messages($report));
+        } finally {
+            chmod($file, 0o600);
+            unlink($file);
+        }
+    }
+
     public function testUseInternalCache(): void
     {
         $file = new \SplFileInfo(
