@@ -77,8 +77,7 @@ jobs:
           php xml-lint.phar --version | tee version.txt
           if [ -n "$TAG" ]; then grep -qF " $TAG" version.txt; fi
           data=tests/functional/_testdata
-          php xml-lint.phar "$data/fourtytwo.xml"
-          php xml-lint.phar "$data/with_xsd.xml"
+          php xml-lint.phar "$data/fourtytwo.xml" "$data/with_xsd.xml"
           if php xml-lint.phar "$data/broken.xml"; then
             echo "expected the PHAR to fail for broken.xml" && exit 1
           fi
