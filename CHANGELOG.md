@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `checkstyle` and `junit` reports.
 - A missing schema next to a file given without a directory, like `xml-lint config.xml`,
   was reported as `/schema.xsd`.
+- An invalid `--catalog` file was reported twice.
 
 ## [1.1.1] - 2026-12-20
 
