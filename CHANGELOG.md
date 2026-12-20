@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Validate against the schemas in `xsi:schemaLocation`, with any number of namespace and
+  schema pairs, also together with `xsi:noNamespaceSchemaLocation`
+  ([#56](https://github.com/sclable/xml-lint/issues/56)). Started in
+  [#33](https://github.com/sclable/xml-lint/pull/33) by @judzi. Files that use only
+  `xsi:schemaLocation` were only checked for well-formedness before, so they can fail now.
+  Use `-s` to skip the validation.
+
 ### Fixed
 
 - Relative `xs:include` and `xs:import` in a schema file failed to load.

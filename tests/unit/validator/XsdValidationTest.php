@@ -147,6 +147,51 @@ class XsdValidationTest extends TestCase
         $this->assertStringContainsString('unable to load schema file from', self::messages($report)[0]);
     }
 
+    public function testSchemaLocationSpreadOverLines(): void
+    {
+        [$valid, $report] = self::validate('single.xml');
+
+        $this->assertTrue($valid);
+        $this->assertSame([], self::messages($report));
+    }
+
+    public function testSchemaLocationWithSeveralPairsAndAnotherPrefix(): void
+    {
+        [$valid, $report] = self::validate('pairs.xml');
+
+        $this->assertTrue($valid);
+        $this->assertSame([], self::messages($report));
+    }
+
+    public function testEverySchemaInSchemaLocationIsValidated(): void
+    {
+        [$valid, $report] = self::validate('pairs_invalid.xml');
+
+        $this->assertFalse($valid);
+        $this->assertCount(1, self::messages($report));
+        $this->assertStringContainsString("'seven' is not a valid value of the atomic type 'xs:int'", self::messages($report)[0]);
+    }
+
+    public function testReportOddNumberOfSchemaLocationTokens(): void
+    {
+        [$valid, $report] = self::validate('odd.xml');
+
+        $this->assertFalse($valid);
+        $this->assertSame(
+            ['invalid xsi:schemaLocation, expected pairs of namespace and schema location: "urn:xml-lint:a a.xsd urn:xml-lint:b"'],
+            self::messages($report)
+        );
+    }
+
+    public function testNoNamespaceSchemaLocationTogetherWithSchemaLocation(): void
+    {
+        // the no namespace schema only allows elements of other namespaces it knows
+        [$valid, $report] = self::validate('both.xml');
+
+        $this->assertTrue($valid);
+        $this->assertSame([], self::messages($report));
+    }
+
     public function testRelativeIncludeInSchema(): void
     {
         [$valid, $report] = self::validate('include_invalid.xml');

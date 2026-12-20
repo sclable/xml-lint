@@ -47,7 +47,11 @@ final class XsdValidation implements ValidationInterface
             return false;
         }
 
-        $locations = $this->getSchemaLocations($domDoc->documentElement);
+        $locations = $this->getSchemaLocations($domDoc->documentElement, $report);
+
+        if (null === $locations) {
+            return false;
+        }
 
         if ([] === $locations) {
             return true;
@@ -82,15 +86,43 @@ final class XsdValidation implements ValidationInterface
     }
 
     /**
-     * read xsi:noNamespaceSchemaLocation of the root element.
+     * read xsi:noNamespaceSchemaLocation and the pairs in xsi:schemaLocation of the root element.
      *
-     * @return list<array{string, string}> pairs of namespace ('' for none) and location
+     * @return null|list<array{string, string}> pairs of namespace ('' for none) and location, null if invalid
      */
-    private function getSchemaLocations(\DOMElement $root): array
+    private function getSchemaLocations(\DOMElement $root, FileReport $report): ?array
     {
-        $location = trim($root->getAttributeNS(self::XSI_NAMESPACE, 'noNamespaceSchemaLocation'));
+        $locations = [];
 
-        return '' === $location ? [] : [['', $location]];
+        $noNamespaceLocation = trim($root->getAttributeNS(self::XSI_NAMESPACE, 'noNamespaceSchemaLocation'));
+        if ('' !== $noNamespaceLocation) {
+            $locations[''] = $noNamespaceLocation;
+        }
+
+        $tokens = preg_split('/\s+/', $root->getAttributeNS(self::XSI_NAMESPACE, 'schemaLocation'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (1 === count($tokens) % 2) {
+            $report->reportProblem(sprintf(
+                'invalid xsi:schemaLocation, expected pairs of namespace and schema location: "%s"',
+                implode(' ', $tokens)
+            ));
+
+            return null;
+        }
+
+        foreach (array_chunk($tokens, 2) as [$namespace, $location]) {
+            // like libxml, the first location of a namespace wins
+            if (!array_key_exists($namespace, $locations)) {
+                $locations[$namespace] = $location;
+            }
+        }
+
+        $pairs = [];
+        foreach ($locations as $namespace => $location) {
+            $pairs[] = [(string) $namespace, $location];
+        }
+
+        return $pairs;
     }
 
     /**

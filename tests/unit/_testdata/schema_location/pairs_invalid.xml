@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root xmlns="urn:xml-lint:a" xmlns:b="urn:xml-lint:b" xmlns:instance="http://www.w3.org/2001/XMLSchema-instance"
+      instance:schemaLocation="urn:xml-lint:a a.xsd
+                               urn:xml-lint:b b.xsd" answer="42">
+    <b:child count="seven"/>
+</root>

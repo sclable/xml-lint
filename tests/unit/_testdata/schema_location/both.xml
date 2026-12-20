@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document xmlns:b="urn:xml-lint:b" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="no-namespace.xsd"
+          xsi:schemaLocation="urn:xml-lint:b b.xsd" answer="42">
+    <b:child count="7"/>
+</document>
