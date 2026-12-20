@@ -51,6 +51,24 @@ The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do
 
 `-r`, `-e` and `-p` only apply when the argument is a directory.
 
+#### XSD validation
+
+A file is validated when its root element points to a schema with
+`xsi:noNamespaceSchemaLocation` or `xsi:schemaLocation`. `xsi:schemaLocation` can list
+several namespace and schema pairs, all of them are used:
+
+```xml
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:framework="http://symfony.com/schema/dic/symfony"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services https://symfony.com/schema/dic/services/services-1.0.xsd
+                               http://symfony.com/schema/dic/symfony https://symfony.com/schema/dic/symfony/symfony-1.0.xsd">
+```
+
+Relative schema paths are resolved against the xml file, then against the working directory.
+Remote schemas are downloaded once per run. Files without a schema are only checked for
+well-formedness.
+
 #### CI reports
 
 ```shell
