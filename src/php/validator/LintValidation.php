@@ -47,8 +47,8 @@ final class LintValidation implements ValidationInterface
         $domDoc->load($realPath, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PEDANTIC);
 
         $errors = libxml_get_errors();
-        foreach ($this->formatter->formatErrors($errors) as $problem) {
-            $report->reportProblem($problem);
+        foreach ($this->formatter->formatProblems($errors) as $problem) {
+            $report->addProblem($problem);
         }
 
         return !$report->hasProblems();

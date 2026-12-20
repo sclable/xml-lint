@@ -59,8 +59,8 @@ final class XsdValidation implements ValidationInterface
         libxml_clear_errors();
         if (true !== $domDoc->schemaValidateSource($validationSource)) {
             $errors = libxml_get_errors();
-            foreach ($this->formatter->formatErrors($errors) as $problem) {
-                $report->reportProblem($problem);
+            foreach ($this->formatter->formatProblems($errors) as $problem) {
+                $report->addProblem($problem);
             }
 
             return false;

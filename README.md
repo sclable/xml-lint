@@ -44,11 +44,26 @@ The tool is installed as `vendor/bin/xml-lint` and `vendor/bin/xmllint`. Both do
 * `-e`, `--exclude=dir1,dir2` skip directories, by name or by path relative to the given directory
 * `-p`, `--pattern=*.xml,*.svg` only lint files that match one of the patterns (default: `*.xml` and `*.xml.dist`)
 * `-s`, `--skip-xsd` only check the syntax, don't validate against the XSD schema
+* `--report=checkstyle|junit|github` write a CI report to standard output instead of the usual progress and summary
 * `-v` show each file name and its result
 * `-q` only show errors
 * `--silent` show nothing, only set the exit code
 
 `-r`, `-e` and `-p` only apply when the argument is a directory.
+
+#### CI reports
+
+```shell
+vendor/bin/xml-lint --report=checkstyle config/ > checkstyle.xml
+vendor/bin/xml-lint --report=junit config/ > junit.xml
+vendor/bin/xml-lint --report=github config/
+```
+
+Checkstyle lists each problem under its file. JUnit records one test case per
+file and groups all problems for that file into one failure. GitHub Actions
+receives one error annotation per problem, with the line and column when
+available. A successful run in GitHub mode prints nothing. Report formats
+do not change the exit code. Use `--silent` to suppress the report entirely.
 
 #### Exit codes
 

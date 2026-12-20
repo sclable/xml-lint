@@ -26,8 +26,11 @@ final class ValidationProblem
         return new self($message);
     }
 
-    public function __construct(private readonly string $message)
-    {
+    public function __construct(
+        private readonly string $message,
+        public readonly int $line = 0,
+        public readonly int $column = 0
+    ) {
     }
 
     public function getMessage(): string
